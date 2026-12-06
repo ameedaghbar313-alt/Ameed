@@ -128,6 +128,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   </label>
   <button id="add" class="sec adv">Add<span class="ar">أضف</span></button>
   <button id="rm" class="sec adv">Remove selected<span class="ar">احذف المختارة</span></button>
+  <button id="share" class="sec adv">Copy my coins<span class="ar">📤 انسخ عملاتي لجهاز تاني</span></button>
   <label class="adv">Entry timeframe<span class="ar">فريم الدخول</span>
     <select id="tf"><option value="1m">1 min</option><option value="3m">3 min</option><option value="5m" selected>5 min</option><option value="15m">15 min</option></select>
   </label>
@@ -810,7 +811,20 @@ function startWS(){
   ws.onclose=()=>{setLive(false);setTimeout(()=>{if(wsKey===key&&!document.hidden){wsKey='';startWS()}},3000)};
   ws.onerror=()=>{};
 }
+function importCoins(raw){
+  const L=[...new Set(raw.toUpperCase().replace('SCALPER-COINS','').split(/[^A-Z0-9]+/).filter(x=>x.length>=6&&x.endsWith('USDT')))];
+  let n=0;L.forEach(x=>{if(!SYMS.includes(x)){MINE.push(x);n++}});
+  try{localStorage.setItem(CK,JSON.stringify(MINE))}catch(e){}fillSyms($('sym').value);$('custom').value='';
+  $('status').innerHTML='✅ Added '+n+' coin(s)<span class="ar">ضفت '+n+' عملة'+(L.length>n?' ('+(L.length-n)+' كانت موجودة)':'')+'</span>';
+}
+$('share').onclick=async()=>{
+  if(!MINE.length){$('status').innerHTML='No added coins yet<span class="ar">ما ضفت ولا عملة لسا</span>';return}
+  const code='SCALPER-COINS:'+MINE.join(',');
+  try{await navigator.clipboard.writeText(code);$('status').innerHTML='Copied '+MINE.length+' coins<span class="ar">✅ نسخت '+MINE.length+' عملة. على الجهاز التاني: الصقها بخانة "أضف عملة" واضغط أضف.</span>'}
+  catch(e){$('custom').value=code;$('custom').select();$('status').innerHTML='<span class="ar">انسخ النص اللي بخانة "أضف عملة" يدوياً.</span>'}
+};
 async function run(){
+  if(/[,\s:]/.test($('custom').value.trim())){importCoins($('custom').value);return}
   if(busy)return;busy=true;save();
   const sym=symbol();
   if(sym!==SYM)$('alert').className='';
