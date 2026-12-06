@@ -184,7 +184,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   <div class="card" id="ticket"></div>
 </main>
 
-<section id="sdsec" class="adv">
+<section id="sdsec" hidden>
   <h2>Supply &amp; Demand<span class="ar">استراتيجية العرض والطلب (سبلاي و ديماند)</span></h2>
   <div class="card sdc">
     <div id="sdsym" class="status" style="margin-bottom:6px"></div>
@@ -658,7 +658,7 @@ const sdNum=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:null};
 function sdLabel(sd){return(sd.z==='d'?'ديماند':'سبلاي')+' '+(SDTF[sd.tf]||sd.tf||'')+' · '+(['Fresh','لمسة 1','لمسات 2+'][+sd.fr]||'')+' · '+({eng:'ابتلاعية',pin:'بن بار',oth:'تأكيد'}[sd.cf]||'بدون تأكيد')}
 function sdSave(){if(!SYM)return;const o={};SDF.forEach(k=>o[k]=$(k).value);SDC.forEach(k=>o[k]=$(k).checked);SDM[SYM]=o;try{localStorage.setItem(SDK,JSON.stringify(SDM))}catch(e){}}
 function sdLoad(sym){const o=SDM[sym]||{};SDF.forEach(k=>{if(k==='sdtf'&&o[k]==null)return;$(k).value=o[k]!=null?o[k]:({sdtype:'d',sdfresh:'0',sdconf:'',sdrisk:'1',sdrr:'2'}[k]??'')});SDC.forEach(k=>$(k).checked=!!o[k]);if(SDZ&&SDZ.sym!==sym){SDZ=null;$('sdlist').innerHTML=''}}
-function sdZone(){const a=sdNum('sdtop'),b=sdNum('sdbot');if(a==null||b==null||a===b)return null;return{d:$('sdtype').value==='d'?1:-1,top:Math.max(a,b),bot:Math.min(a,b)}}
+function sdZone(){if($('sdsec').hidden)return null;const a=sdNum('sdtop'),b=sdNum('sdbot');if(a==null||b==null||a===b)return null;return{d:$('sdtype').value==='d'?1:-1,top:Math.max(a,b),bot:Math.min(a,b)}}
 function sdPlan(){
   const Z=sdZone();if(!Z)return{err:'اكتب أعلى وأسفل المنطقة، أو اختار منطقة من "لاقيلي المناطق".'};
   const d=Z.d,h=Z.top-Z.bot,buf=Math.max(0.1*h,0.0005*Z.top);
