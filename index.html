@@ -272,7 +272,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   <h2>Opportunity scanner<span class="ar">ماسح الفرص</span></h2>
   <div class="btns" style="margin:0 0 10px;align-items:end"><button id="scan" class="sec">Scan all symbols<span class="ar">افحص كل العملات</span></button><button id="disc">Discover active coins<span class="ar">🔎 اكتشف عملات نشيطة</span></button>
     <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px">أقل فوليوم (مليون $)<input id="dminv" type="number" value="50" min="5" style="width:90px"></label>
-    <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px">كم عملة<select id="dmax"><option>15</option><option selected>25</option><option>40</option></select></label></div>
+    <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px">كم عملة<select id="dmax"><option>15</option><option selected>25</option><option>40</option><option>60</option><option>100</option></select></label></div>
   <div id="dinfo" class="status" dir="rtl" style="margin:0 0 6px">"اكتشف عملات نشيطة" بيجيب كل عقود باينانس، وبيختار الأعلى فوليوم، وبيشيل العملات الجديدة والمضخوخة، وبعدين بيفحص عليها إشارة السبلاي و الديماند.</div>
   <div id="scanst" class="status" dir="rtl" style="margin:0 0 8px"></div>
   <div class="card scroll"><table id="scanT"><thead><tr><th>Symbol<span class="ar">العملة</span></th><th>Price<span class="ar">السعر</span></th><th>24h<span class="ar">تغيّر اليوم</span></th><th>Trend (higher TF)<span class="ar">الاتجاه</span></th><th>Signal<span class="ar">الإشارة</span></th><th>Score<span class="ar">التقييم</span></th><th>RSI<span class="ar">RSI</span></th><th>ATR %<span class="ar">التذبذب</span></th></tr></thead><tbody><tr><td colspan="8" class="status">Press "Scan all symbols"</td></tr></tbody></table></div>
@@ -883,7 +883,7 @@ async function scan(list,meta){
     try{const [k,hk]=await Promise.all([klines(s,tf,300),klines(s,htf,200)]);const r=analyse(k,hk,o);
       const v=k.slice(-13,-1).reduce((a,x)=>a+x.v,0),vb=k.slice(-133,-13).reduce((a,x)=>a+x.v,0)/10;r.spike=vb?v/vb:1;rows.push([s,r])}catch(e){rows.push([s,null])}
     $('scanst').textContent=`فحصت ${rows.length} من ${list.length}…`}};
-  await Promise.all([work(),work(),work()]);
+  await Promise.all([work(),work(),work(),work()]);
   rows.sort((a,b)=>(b[1]?(b[1].dir?10:0)+b[1].score:-1)-(a[1]?(a[1].dir?10:0)+a[1].score:-1));
   const ch=s=>meta[s]!=null?`<td class="n ${meta[s]>=0?'buy':'sell'}">${meta[s]>=0?'+':''}${meta[s].toFixed(1)}%</td>`:'<td class="n">—</td>';
   $('scanT').tBodies[0].innerHTML=rows.map(([s,r])=>r?`<tr class="click" data-s="${esc(s)}"><td>${esc(s)}${r.spike>=2?' 🔥':''}</td><td class="n">${f(r.price,r.price)}</td>${ch(s)}<td class="${r.htrend>0?'buy':r.htrend<0?'sell':'none'}">${r.htrend>0?'Up':r.htrend<0?'Down':'Range'}</td><td class="${r.dir>0?'buy':r.dir<0?'sell':'none'}">${r.dir>0?'Buy':r.dir<0?'Sell':'Wait'}${r.setup?'<span class="ar">'+esc(r.setup.ar)+'</span>':''}</td><td class="n">${r.score}/${MAXS} ${r.grade}</td><td class="n">${r.rsi.toFixed(1)}</td><td class="n">${r.atrPct.toFixed(2)}%</td></tr>`:`<tr><td>${esc(s)}</td><td colspan="7" class="err">Fetch failed</td></tr>`).join('');
