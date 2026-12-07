@@ -492,8 +492,8 @@ function ticket(sym,r,o){
   <div id="cmsg" class="status"></div>`;
   const txt=`${sym} ${r.side>0?'LONG':'SHORT'} (${$('tf').value})\nEntry: ${f(r.price,r.price)}\nSL: ${f(r.sl,r.price)}\nTP1: ${f(r.tp1,r.price)}\nTP2: ${f(r.tp2,r.price)}\nTP3: ${f(r.tp3,r.price)}\nSize: ${r.qty.toFixed(4)}${gold?` (${(r.qty/100).toFixed(2)} lot XM)`:''}\nRisk: ${usd(r.riskUsd)} | Score ${r.score}/${MAXS} ${r.grade}`;
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('cmsg').textContent='Copied'}catch(e){$('cmsg').textContent='Browser blocked copying'}};
-  $('enter').onclick=()=>{const e=r.now??r.price;if((e-r.sl)*r.side<=0){$('cmsg').innerHTML='<span class="err">Price is already past the stop. This signal is no longer valid.</span>';return}openTrade(sym,r.side,e,r.sl,2)};
-  if($('log'))$('log').onclick=()=>{const L=getLog();L.unshift({t:new Date().toLocaleString('en-GB'),day:new Date().toDateString(),sym,d:r.side,e:r.price,sl:r.sl,tp:r.tp2,q:r.qty,res:''});setLog(L);renderLog();$('cmsg').textContent='Added to journal'};
+  $('enter').onclick=()=>{const e=r.now??r.price;if((e-r.sl)*r.side<=0){$('cmsg').innerHTML='<span class="err">Price is already past the stop. This signal is no longer valid.</span>';return}openTrade(sym,r.side,e,r.sl,2,{st:r.setup?r.setup.ar:'',gr:r.grade||''})};
+  if($('log'))$('log').onclick=()=>{const L=getLog();L.unshift({t:new Date().toLocaleString('en-GB'),day:new Date().toDateString(),st:r.setup?r.setup.ar:'',gr:r.grade||'',sym,d:r.side,e:r.price,sl:r.sl,tp:r.tp2,q:r.qty,res:''});setLog(L);renderLog();$('cmsg').textContent='Added to journal'};
 }
 
 // ---------- open trade (management mode) ----------
@@ -565,7 +565,7 @@ function tradePanel(sym,T,r,o){
   $('tcancel').onclick=()=>{dropTrade(sym);render()};
   $('tclose').onclick=()=>{
     const res=Math.abs(R)<0.1?'Breakeven':pnl>0?'Win':'Loss';
-    const L=getLog();L.unshift({t:T.t,day:new Date().toDateString(),sym,d,e:T.e,sl:T.sl0,tp:T.tp2,q:T.q,res,x:p,pnl:Math.round(pnl*100)/100,sd:T.sd||null});setLog(L);renderLog();
+    const L=getLog();L.unshift({t:T.t,day:new Date().toDateString(),sym,d,e:T.e,sl:T.sl0,tp:T.tp2,q:T.q,res,x:p,pnl:Math.round(pnl*100)/100,sd:T.sd||null,st:T.st||'',gr:T.gr||''});setLog(L);renderLog();
     dropTrade(sym);render();$('status').textContent='Trade closed and logged as '+res+' at '+f(p,p);
   };
   $('tsave').onclick=()=>{
@@ -586,7 +586,7 @@ $('opens').addEventListener('click',e=>{const b=e.target.closest('[data-open]');
 const AED=3.67,aed=x=>(x<0?'−':'')+'AED '+Math.abs(x*AED).toLocaleString('en-US',{maximumFractionDigits:2});
 function plan(d,e,sl,rr,risk){const o=opts(),unit=Math.abs(e-sl),riskUsd=o.cap*(risk||o.risk)/100,feeR=o.fee/100*2*e,q=riskUsd/(unit+feeR);
   return{d,e,sl,riskUsd,q,unit,tp1:e+d*(unit+feeR),tp2:e+d*(rr*unit+feeR),notional:q*e,margin:q*e/o.lev,rr}}
-function openTrade(sym,d,e,sl,rr,x){x=x||{};if(today().stop){$('alert').className='sell';$('alert').textContent='Daily limit reached: no new trades today. / وصلت حد اليوم، ممنوع صفقات جديدة.';scrollTo({top:0,behavior:'smooth'});return}const P=plan(d,e,sl,rr,x.risk);putTrade({sym,d,e,sl,sl0:sl,tp1:P.tp1,tp2:P.tp2,q:P.q,ts:Date.now(),t:new Date().toLocaleString('en-GB'),day:new Date().toDateString(),hi:e,lo:e,h1:false,h2:false,tf:$('tf').value,sd:x.sd||null});render();scrollTo({top:0,behavior:'smooth'})}
+function openTrade(sym,d,e,sl,rr,x){x=x||{};if(today().stop){$('alert').className='sell';$('alert').textContent='Daily limit reached: no new trades today. / وصلت حد اليوم، ممنوع صفقات جديدة.';scrollTo({top:0,behavior:'smooth'});return}const P=plan(d,e,sl,rr,x.risk);putTrade({sym,d,e,sl,sl0:sl,tp1:P.tp1,tp2:P.tp2,q:P.q,ts:Date.now(),t:new Date().toLocaleString('en-GB'),day:new Date().toDateString(),hi:e,lo:e,h1:false,h2:false,tf:$('tf').value,sd:x.sd||null,st:x.st||'',gr:x.gr||''});render();scrollTo({top:0,behavior:'smooth'})}
 // ---------- today (daily limits) ----------
 // daily stop is off on purpose (user wants to keep practising with small size)
 function today(){const o=opts(),day=new Date().toDateString(),A=getLog().filter(x=>x.day===day),L=A.filter(x=>x.pnl!=null),pnl=L.reduce((s,x)=>s+x.pnl,0),riskUsd=o.cap*o.risk/100,lim=-0.03*o.cap,maxt=+$('maxt').value||3;
@@ -648,7 +648,7 @@ const setLog=L=>{try{localStorage.setItem(LK,JSON.stringify(L.slice(0,200)))}cat
 function renderLog(){
   const L=getLog(),tb=$('logT').tBodies[0];sdStats(L);
   if(!L.length){tb.innerHTML='<tr><td colspan="11" class="status">No trades logged yet. The journal is saved in this browser only.</td></tr>';return}
-  tb.innerHTML=L.map((x,j)=>`<tr><td>${esc(x.t)}</td><td>${esc(x.sym)}</td><td class="${x.d>0?'buy':'sell'}">${x.d>0?'Long':'Short'}</td><td class="n">${f(x.e,x.e)}</td><td class="n">${f(x.sl,x.e)}</td><td class="n">${f(x.tp,x.e)}</td><td class="n">${(+x.q).toFixed(4)}</td><td class="n ${x.pnl>=0?'buy':'sell'}">${x.pnl==null?'—':(x.pnl<0?'−':'+')+usd(Math.abs(x.pnl))+'<br><span class="aed">'+aed(x.pnl)+'</span>'}</td><td><select data-j="${j}" style="min-height:34px;padding:4px"><option value="">Open</option>${['Win','Loss','Breakeven'].map(o=>`<option ${x.res===o?'selected':''}>${o}</option>`).join('')}</select></td><td dir="rtl" style="font-size:12px">${x.sd?esc(sdLabel(x.sd)):'Scalp'}</td><td><button class="sec" data-del="${j}" style="min-height:34px;padding:4px 10px">Delete</button></td></tr>`).join('');
+  tb.innerHTML=L.map((x,j)=>`<tr><td>${esc(x.t)}</td><td>${esc(x.sym)}</td><td class="${x.d>0?'buy':'sell'}">${x.d>0?'Long':'Short'}</td><td class="n">${f(x.e,x.e)}</td><td class="n">${f(x.sl,x.e)}</td><td class="n">${f(x.tp,x.e)}</td><td class="n">${(+x.q).toFixed(4)}</td><td class="n ${x.pnl>=0?'buy':'sell'}">${x.pnl==null?'—':(x.pnl<0?'−':'+')+usd(Math.abs(x.pnl))+'<br><span class="aed">'+aed(x.pnl)+'</span>'}</td><td><select data-j="${j}" style="min-height:34px;padding:4px"><option value="">Open</option>${['Win','Loss','Breakeven'].map(o=>`<option ${x.res===o?'selected':''}>${o}</option>`).join('')}</select></td><td dir="rtl" style="font-size:12px">${x.sd?esc(sdLabel(x.sd)):x.st?esc(x.st+(x.gr?' · '+x.gr:'')):'—'}</td><td><button class="sec" data-del="${j}" style="min-height:34px;padding:4px 10px">Delete</button></td></tr>`).join('');
 }
 $('logT').addEventListener('change',e=>{const j=e.target.dataset.j;if(j==null)return;const L=getLog();L[j].res=e.target.value;setLog(L);sdStats(L)});
 $('logT').addEventListener('click',e=>{const j=e.target.dataset.del;if(j==null)return;const L=getLog();L.splice(+j,1);setLog(L);renderLog();renderToday()});
@@ -774,8 +774,10 @@ $('sdtrack').onclick=()=>{const X=sdCalc();if(!X){$('sdmsg').textContent='عبّ
   openTrade(SYM,X.d,X.e,X.sl,X.rr,{risk:X.risk,sd:sdMeta(X)})};
 $('sdlog').onclick=()=>{const X=sdCalc();if(!X){$('sdmsg').textContent='عبّي المنطقة أول.';return}
   const L=getLog();L.unshift({t:new Date().toLocaleString('en-GB'),day:new Date().toDateString(),sym:SYM,d:X.d,e:X.e,sl:X.sl,tp:X.P.tp2,q:X.P.q,res:'',sd:sdMeta(X)});setLog(L);renderLog();$('sdmsg').textContent='انضافت للسجل. غيّر النتيجة (Win / Loss) لما تسكّر.'};
-function sdStats(L){const S=L.filter(x=>x.sd&&x.res),w=S.filter(x=>x.res==='Win').length,l=S.filter(x=>x.res==='Loss').length,pn=S.reduce((s,x)=>s+(x.pnl||0),0);
-  $('sdstats').innerHTML=S.length?`نتائج صفقات السبلاي و الديماند: ${S.length} صفقة · ربح ${w} · خسارة ${l} · نسبة النجاح ${w+l?Math.round(w/(w+l)*100):0}%${pn?` · المجموع <b class="${pn>=0?'buy':'sell'}" dir="ltr">${pn<0?'−':'+'}${usd(Math.abs(pn))}</b>`:''}`:''}
+function sdStats(L){
+  const G={};L.filter(x=>x.res==='Win'||x.res==='Loss').forEach(x=>{const k=x.sd?'سبلاي/ديماند يدوي':x.st?x.st+(x.gr?' ('+x.gr+')':''):'صفقات قبل التحديث';const g=G[k]=G[k]||{w:0,l:0,p:0};x.res==='Win'?g.w++:g.l++;g.p+=x.pnl||0});
+  const ks=Object.keys(G);
+  $('sdstats').innerHTML=ks.length?'<b>نتايجك حسب نوع الإشارة:</b><br>'+ks.map(k=>{const g=G[k],n=g.w+g.l;return`${esc(k)}: ${n} صفقة · ربح ${g.w} · خسارة ${g.l} · نجاح ${Math.round(g.w/n*100)}%${g.p?` · <b class="${g.p>=0?'buy':'sell'}" dir="ltr">${g.p<0?'−':'+'}${usd(Math.abs(g.p))}</b>`:''}`}).join('<br>')+'<br><span>بعد 20 صفقة أو أكتر، النوع اللي نسبته تحت 35% وقّف تدخل عليه.</span>':''}
 
 // ---------- run ----------
 let busy=false,K=null,HK=null,SYM='',SRC='',ws=null,wsKey='',lastSig={},dirty=false;
