@@ -132,6 +132,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   <label class="adv">Entry timeframe<span class="ar">فريم الدخول</span>
     <select id="tf"><option value="1m">1 min</option><option value="3m">3 min</option><option value="5m" selected>5 min</option><option value="15m">15 min</option></select>
   </label>
+  <label>Moving averages<span class="ar">المتوسطات (EMA)</span>
+    <select id="emas"><option value="9,21">9 / 21 (fast / سريع)</option><option value="20,50" selected>20 / 50 (balanced / متوازن، مستحسن)</option><option value="50,200">50 / 200 (slow / بطيء)</option></select>
+  </label>
   <label class="adv">Trend timeframe<span class="ar">فريم الاتجاه</span>
     <select id="htf"><option value="15m" selected>15 min</option><option value="1h">1 hour</option><option value="5m">5 min</option></select>
   </label>
@@ -166,7 +169,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <li><b>أول مرة بس:</b> اكتب رأس المال <b>300</b> والمخاطرة <b>1</b>، وشغّل <b>التنبيه الصوتي</b>.</li>
 <li><b>اختار العملة والفريم:</b> فريم الدخول 5 دقايق وفريم الاتجاه 15 دقيقة. أو اضغط <b>افحص كل العملات</b> تحت واختار أعلى وحدة.</li>
 <li><b>استنى إشارة:</b> لما يطلع <b class="buy">شراء</b> أو <b class="sell">بيع</b> (والأحسن A أو A+)، الإشارة بتضل ثابتة لحد ما تنلغي. "لا توجد صفقة" يعني لا تفوت.</li>
-<li><b>أنواع الإشارات:</b> الإشارة بتطلع بس إذا كانت مع ترند الفريم الأعلى، ومعها واحد من 4 أنماط: <b>ارتداد من منطقة سبلاي/ديماند</b>، أو <b>دايفرجنس RSI</b>، أو <b>ارتداد مع الترند من EMA 21</b>، أو <b>كسر بفوليوم عالي</b>. اسم النمط بيطلع جنب الإشارة.</li>
+<li><b>أنواع الإشارات:</b> الإشارة بتطلع بس إذا كانت مع ترند الفريم الأعلى، ومعها واحد من 4 أنماط: <b>ارتداد من منطقة سبلاي/ديماند</b>، أو <b>دايفرجنس RSI</b>، أو <b>ارتداد مع الترند من المتوسط البطيء (EMA)</b>، أو <b>كسر بفوليوم عالي</b>. اسم النمط بيطلع جنب الإشارة.</li>
 <li><b>قبل ما تفوت:</b> شوف بالحاسبة الخسارة إذا ضرب الوقف (−$3) والربح عند الهدف (+$6). إذا السعر طلع بعيد عن الدخول، لا تلحقه.</li>
 <li><b>افتح الصفقة بباينانس أو XM</b> بنفس الحجم والوقف والهدف اللي بالتطبيق، وحط الوقف والهدف بالمنصة نفسها.</li>
 <li><b>اضغط "دخلت الصفقة"</b>، والتطبيق بيتابعها معك وبيحكيلك شو تعمل.</li>
@@ -180,7 +183,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <main>
   <div class="card">
     <div class="fig"><canvas id="cv"></canvas></div>
-    <div class="status adv" style="margin-top:6px">Live candles with EMA 9 (blue), EMA 21 (orange), VWAP (purple dashed), open Fair Value Gaps (green and red boxes), fresh higher-timeframe demand (blue) and supply (amber) zones, plus entry, stop and target lines.</div>
+    <div class="status adv" style="margin-top:6px">Live candles with the fast EMA (blue) and slow EMA (orange), drawn on closed candles only so they do not jump, VWAP (purple dashed), open Fair Value Gaps (green and red boxes), fresh higher-timeframe demand (blue) and supply (amber) zones, plus entry, stop and target lines.</div>
   </div>
   <div class="card" id="ticket"></div>
 </main>
@@ -281,7 +284,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   <div id="sdstats" class="status" dir="rtl" style="margin-top:6px"></div>
 </section>
 
-<p class="disc">Disclaimer: this tool applies automatic technical rules (EMA 9/21, VWAP, RSI, MACD, ATR, swing highs/lows) and guarantees no profit. Leveraged scalping is high risk, and fees and slippage can eat the gains. Gold here comes from the Binance XAUUSDT contract and can differ slightly from XAUUSD on XM, so use your broker's levels. No API keys are requested and no trades are placed.</p>
+<p class="disc">Disclaimer: this tool applies automatic technical rules (EMA, VWAP, RSI, MACD, ATR, swing highs/lows) and guarantees no profit. Leveraged scalping is high risk, and fees and slippage can eat the gains. Gold here comes from the Binance XAUUSDT contract and can differ slightly from XAUUSD on XM, so use your broker's levels. No API keys are requested and no trades are placed.</p>
 
 <script>
 {
@@ -300,7 +303,7 @@ function addSym(x){if(!SYMS.includes(x)){MINE.push(x);try{localStorage.setItem(C
 fillSyms();
 const KEY='scalper-settings';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in s)if($(k))$(k).value=s[k]}catch(e){}
-const save=()=>{try{const o={};['sym','tf','htf','cap','risk','maxt','lev','fee','auto'].forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+const save=()=>{try{const o={};['sym','tf','htf','emas','cap','risk','maxt','lev','fee','auto'].forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
 
 // ---------- data ----------
 const HOSTS=[s=>`https://fapi.binance.com/fapi/v1/klines?symbol=${s}`,s=>`https://api.binance.com/api/v3/klines?symbol=${s}`,s=>`https://data-api.binance.vision/api/v3/klines?symbol=${s}`];
@@ -343,7 +346,7 @@ function fvgs(k,A,upto){
 const MAXS=12; // weights: HTF trend 2 + setup 2 + fresh S&D zone 1 + 7 indicator checks
 function analyse(k,hk,opt){
   const c=k.map(x=>x.c),n=k.length,i=n-2; // last CLOSED candle
-  const e9=ema(c,9),e21=ema(c,21),R=rsi(c),A=atr(k),M=macd(c),V=vwap(k);
+  const [P1,P2]=($('emas').value||'20,50').split(',').map(Number),e9=ema(c,P1),e21=ema(c,P2),R=rsi(c),A=atr(k),M=macd(c),V=vwap(k);
   const hc=hk.map(x=>x.c),h20=ema(hc,20),h50=ema(hc,50),hj=hk.length-2;
   const htrend=hc[hj]>h50[hj]&&h20[hj]>h50[hj]?1:hc[hj]<h50[hj]&&h20[hj]<h50[hj]?-1:0;
   const volAvg=k.slice(i-20,i).reduce((s,x)=>s+x.v,0)/20;
@@ -369,7 +372,7 @@ function analyse(k,hk,opt){
   const setupAt=d=>{const cf=d>0?cL:cS,z=d>0?zL:zS;
     if(z&&cf)return{key:'sd',en:d>0?'Demand zone bounce':'Supply zone rejection',ar:d>0?'ارتداد من منطقة ديماند':'رفض من منطقة سبلاي',z};
     const dv=divAt(d);if(dv&&cf)return{key:'div',en:'RSI divergence',ar:'دايفرجنس RSI '+(d>0?'صاعد':'هابط'),lvl:dv.lvl};
-    if(cf&&touch(d)&&(d>0?lc.c>e21[i]&&e9[i]>e21[i]:lc.c<e21[i]&&e9[i]<e21[i]))return{key:'pb',en:'Trend pullback to EMA 21',ar:'ارتداد مع الترند من EMA 21'};
+    if(cf&&touch(d)&&(d>0?lc.c>e21[i]&&e9[i]>e21[i]:lc.c<e21[i]&&e9[i]<e21[i]))return{key:'pb',en:'Trend pullback to EMA '+P2,ar:'ارتداد مع الترند من EMA '+P2};
     const br=brkAt(d);if(br)return{key:'brk',en:'Breakout with volume',ar:'كسر '+(d>0?'مقاومة':'دعم')+' بفوليوم عالي',lvl:br.lvl};
     return null};
   const stL=setupAt(1),stS=setupAt(-1);
@@ -377,11 +380,11 @@ function analyse(k,hk,opt){
     ['Higher timeframe trend '+(d>0?'up':'down'),htrend===d,2,'اتجاه الفريم الأعلى '+(d>0?'صاعد':'هابط')],
     ['Setup: '+(st?st.en:'none (S&D zone, divergence, EMA pullback or volume breakout)'),!!st,2,'النمط: '+(st?st.ar:'ما في (سبلاي/ديماند، دايفرجنس، ارتداد EMA، كسر بفوليوم)')],
     ['Fresh '+(d>0?'demand':'supply')+' zone ('+$('htf').value+')',!!(d>0?zL:zS),1,'على منطقة '+(d>0?'ديماند':'سبلاي')+' Fresh بالفريم الأعلى'],
-    ['EMA 9 '+(d>0?'above':'below')+' EMA 21',d>0?e9[i]>e21[i]:e9[i]<e21[i],1,'المتوسط السريع '+(d>0?'فوق':'تحت')+' البطيء'],
+    ['EMA '+P1+' '+(d>0?'above':'below')+' EMA '+P2,d>0?e9[i]>e21[i]:e9[i]<e21[i],1,'المتوسط السريع '+(d>0?'فوق':'تحت')+' البطيء'],
     ['Price '+(d>0?'above':'below')+' VWAP',d>0?c[i]>V[i]:c[i]<V[i],1,'السعر '+(d>0?'فوق':'تحت')+' VWAP'],
     ['RSI '+(d>0?'45-70 and rising':'30-55 and falling'),d>0?R[i]>45&&R[i]<70&&R[i]>R[i-1]:R[i]<55&&R[i]>30&&R[i]<R[i-1],1,'RSI '+(d>0?'قوي وصاعد':'ضعيف وهابط')],
     ['MACD histogram '+(d>0?'positive and rising':'negative and falling'),d>0?M[i]>0&&M[i]>M[i-1]:M[i]<0&&M[i]<M[i-1],1,'زخم MACD '+(d>0?'صاعد':'هابط')],
-    ['Pullback to EMA 21 zone',touch(d),1,'السعر رجع لمنطقة EMA 21'],
+    ['Pullback to EMA '+P2+' zone',touch(d),1,'السعر رجع لمنطقة EMA '+P2],
     ['Volume above average',k[i].v>volAvg,1,'فوليوم أعلى من المعدل'],
     ['Retest of '+(d>0?'bullish':'bearish')+' FVG',fvRetest(d),1,'ارتداد من فجوة FVG '+(d>0?'صاعدة':'هابطة')]]};
   const L=mk(1),S=mk(-1),sc=l=>l.reduce((s,x)=>s+(x[1]?x[2]:0),0);
@@ -429,7 +432,7 @@ function draw(){
   g.font='11px system-ui';g.fillStyle='#8b949e';g.strokeStyle='#21262d';g.lineWidth=1;
   for(let j=0;j<=5;j++){const v=lo+(hi-lo)*j/5;g.beginPath();g.moveTo(0,y(v));g.lineTo(W-R,y(v));g.stroke();g.fillText(f(v,v),W-R+4,y(v)+4)}
   ks.forEach((x,j)=>{const X=j*cw+cw/2,up=x.c>=x.o;g.strokeStyle=g.fillStyle=up?'#2ecc71':'#ff5c5c';g.beginPath();g.moveTo(X,y(x.h));g.lineTo(X,y(x.l));g.stroke();const bw=Math.max(1,cw*0.65);g.fillRect(X-bw/2,y(Math.max(x.o,x.c)),bw,Math.max(1,Math.abs(y(x.o)-y(x.c))))});
-  const line=(arr,col,dash)=>{g.strokeStyle=col;g.setLineDash(dash||[]);g.lineWidth=1.5;g.beginPath();let s=false;for(let j=0;j<N;j++){const v=arr[st+j];if(isNaN(v))continue;const X=j*cw+cw/2;s?g.lineTo(X,y(v)):g.moveTo(X,y(v));s=true}g.stroke();g.setLineDash([])};
+  const line=(arr,col,dash)=>{g.strokeStyle=col;g.setLineDash(dash||[]);g.lineWidth=1.5;g.beginPath();let s=false;for(let j=0;j<N;j++){if(st+j>=cur.k.length-1)break;const v=arr[st+j];if(isNaN(v))continue;const X=j*cw+cw/2;s?g.lineTo(X,y(v)):g.moveTo(X,y(v));s=true}g.stroke();g.setLineDash([])};
   cur.fv.forEach(gp=>{if(gp.top<lo||gp.bot>hi)return;const x0=Math.max(gp.i-st,0)*cw;g.fillStyle=gp.d>0?'rgba(46,204,113,.16)':'rgba(255,92,92,.16)';g.fillRect(x0,y(gp.top),W-R-x0,Math.max(1,y(gp.bot)-y(gp.top)))});
   (cur.zones||[]).forEach(z=>{if(z.top<lo||z.bot>hi)return;const t=y(Math.min(z.top,hi)),b=y(Math.max(z.bot,lo));g.fillStyle=z.d>0?'rgba(88,166,255,.09)':'rgba(245,185,66,.09)';g.fillRect(0,t,W-R,Math.max(1,b-t))});
   const Z=sdZone();if(Z&&Z.top>lo&&Z.bot<hi){const t=y(Math.min(Z.top,hi)),b=y(Math.max(Z.bot,lo));g.fillStyle=Z.d>0?'rgba(88,166,255,.18)':'rgba(245,185,66,.18)';g.fillRect(0,t,W-R,Math.max(2,b-t));g.strokeStyle=Z.d>0?'#58a6ff':'#f5b942';g.setLineDash([]);g.lineWidth=1.5;g.strokeRect(0.5,t,W-R-1,Math.max(2,b-t));g.fillStyle=g.strokeStyle;g.font='bold 11px system-ui';g.fillText(Z.d>0?'DEMAND':'SUPPLY',6,t+13);g.font='11px system-ui';g.lineWidth=1}
@@ -898,7 +901,7 @@ async function discover(){
 $('scanT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;const s=tr.dataset.s;if(SYMS.includes(s)){$('custom').value='';$('sym').value=s}else $('custom').value=s;run();scrollTo({top:0,behavior:'smooth'})});
 $('go').onclick=run;$('add').onclick=run;
 $('rm').onclick=()=>{const x=$('sym').value;if(!MINE.includes(x)){$('status').textContent='Only coins you added (★) can be removed';return}MINE=MINE.filter(y=>y!==x);try{localStorage.setItem(CK,JSON.stringify(MINE))}catch(e){}fillSyms('BTCUSDT');run()};$('scan').onclick=()=>scan();$('disc').onclick=discover;
-['sym','tf','htf'].forEach(id=>$(id).onchange=()=>{if(id==='sym')$('custom').value='';run()});
+['sym','tf','htf','emas'].forEach(id=>$(id).onchange=()=>{if(id==='sym')$('custom').value='';run()});
 ['cap','risk','maxt','lev','fee'].forEach(id=>$(id).onchange=()=>{run();calc()});
 $('custom').onkeydown=e=>{if(e.key==='Enter')run()};
 let timer;const setAuto=()=>{clearInterval(timer);save();const s=+$('auto').value;if(s)timer=setInterval(run,s*1000)};
