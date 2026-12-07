@@ -169,7 +169,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <li><b>أول مرة بس:</b> اكتب رأس المال <b>300</b> والمخاطرة <b>1</b>، وشغّل <b>التنبيه الصوتي</b>.</li>
 <li><b>اختار العملة والفريم:</b> فريم الدخول 5 دقايق وفريم الاتجاه 15 دقيقة. أو اضغط <b>افحص كل العملات</b> تحت واختار أعلى وحدة.</li>
 <li><b>استنى إشارة:</b> لما يطلع <b class="buy">شراء</b> أو <b class="sell">بيع</b> (والأحسن A أو A+)، الإشارة بتضل ثابتة لحد ما تنلغي. "لا توجد صفقة" يعني لا تفوت.</li>
-<li><b>أنواع الإشارات:</b> الإشارة بتطلع بس إذا كانت مع ترند الفريم الأعلى، والسوبرترند بنفس الاتجاه (الخط الأخضر تحت السعر = شراء، الأحمر فوقه = بيع)، ومعها واحد من 4 أنماط: <b>ارتداد من منطقة سبلاي/ديماند</b>، أو <b>دايفرجنس RSI</b>، أو <b>ارتداد مع الترند من المتوسط البطيء (EMA)</b>، أو <b>كسر بفوليوم عالي</b>. اسم النمط بيطلع جنب الإشارة.</li>
+<li><b>أنواع الإشارات:</b> الإشارة بتطلع بس إذا كانت مع ترند الفريم الأعلى، والسعر بالجهة الصح من EMA 200 (الخط الأبيض المنقط)، وRSI مش فوق 70 بالشراء أو تحت 30 بالبيع، والسوبرترند بنفس الاتجاه (الخط الأخضر تحت السعر = شراء، الأحمر فوقه = بيع)، ومعها واحد من 4 أنماط: <b>ارتداد من منطقة سبلاي/ديماند</b>، أو <b>دايفرجنس RSI</b>، أو <b>ارتداد مع الترند من المتوسط البطيء (EMA)</b>، أو <b>كسر بفوليوم عالي</b>. اسم النمط بيطلع جنب الإشارة.</li>
 <li><b>قبل ما تفوت:</b> شوف بالحاسبة الخسارة إذا ضرب الوقف (−$3) والربح عند الهدف (+$6). إذا السعر طلع بعيد عن الدخول، لا تلحقه.</li>
 <li><b>افتح الصفقة بباينانس أو XM</b> بنفس الحجم والوقف والهدف اللي بالتطبيق، وحط الوقف والهدف بالمنصة نفسها.</li>
 <li><b>اضغط "دخلت الصفقة"</b>، والتطبيق بيتابعها معك وبيحكيلك شو تعمل.</li>
@@ -183,7 +183,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <main>
   <div class="card">
     <div class="fig"><canvas id="cv"></canvas></div>
-    <div class="status adv" style="margin-top:6px">Live candles with the fast EMA (blue) and slow EMA (orange), drawn on closed candles only so they do not jump, Supertrend (green = up, red = down), VWAP (purple dashed), open Fair Value Gaps (green and red boxes), fresh higher-timeframe demand (blue) and supply (amber) zones, plus entry, stop and target lines.</div>
+    <div class="status adv" style="margin-top:6px">Live candles with the fast EMA (blue) and slow EMA (orange), drawn on closed candles only so they do not jump, Supertrend (green = up, red = down), EMA 200 (white dotted), VWAP (purple dashed), open Fair Value Gaps (green and red boxes), fresh higher-timeframe demand (blue) and supply (amber) zones, plus entry, stop and target lines.</div>
   </div>
   <div class="card" id="ticket"></div>
 </main>
@@ -350,10 +350,10 @@ function fvgs(k,A,upto){
 }
 
 // ---------- strategy ----------
-const MAXS=13; // weights: HTF trend 2 + Supertrend 1 + setup 2 + fresh S&D zone 1 + 7 indicator checks
+const MAXS=14; // weights: HTF trend 2 + EMA200 1 + Supertrend 1 + setup 2 + fresh S&D zone 1 + 7 indicator checks
 function analyse(k,hk,opt){
   const c=k.map(x=>x.c),n=k.length,i=n-2; // last CLOSED candle
-  const ST=supertrend(k),[P1,P2]=($('emas').value||'20,50').split(',').map(Number),e9=ema(c,P1),e21=ema(c,P2),R=rsi(c),A=atr(k),M=macd(c),V=vwap(k);
+  const ST=supertrend(k),e200=ema(k.map(x=>x.c),200),[P1,P2]=($('emas').value||'20,50').split(',').map(Number),e9=ema(c,P1),e21=ema(c,P2),R=rsi(c),A=atr(k),M=macd(c),V=vwap(k);
   const hc=hk.map(x=>x.c),h20=ema(hc,20),h50=ema(hc,50),hj=hk.length-2;
   const htrend=hc[hj]>h50[hj]&&h20[hj]>h50[hj]?1:hc[hj]<h50[hj]&&h20[hj]<h50[hj]?-1:0;
   const volAvg=k.slice(i-20,i).reduce((s,x)=>s+x.v,0)/20;
@@ -385,6 +385,7 @@ function analyse(k,hk,opt){
   const stL=setupAt(1),stS=setupAt(-1);
   const mk=d=>{const st=d>0?stL:stS;return[
     ['Higher timeframe trend '+(d>0?'up':'down'),htrend===d,2,'اتجاه الفريم الأعلى '+(d>0?'صاعد':'هابط')],
+    ['Price '+(d>0?'above':'below')+' EMA 200',d>0?k[i].c>e200[i]:k[i].c<e200[i],1,'السعر '+(d>0?'فوق':'تحت')+' EMA 200'],
     ['Supertrend '+(d>0?'green (up)':'red (down)'),ST.dir[i]===d,1,'سوبرترند '+(d>0?'أخضر (صاعد)':'أحمر (هابط)')],
     ['Setup: '+(st?st.en:'none (S&D zone, divergence, EMA pullback or volume breakout)'),!!st,2,'النمط: '+(st?st.ar:'ما في (سبلاي/ديماند، دايفرجنس، ارتداد EMA، كسر بفوليوم)')],
     ['Fresh '+(d>0?'demand':'supply')+' zone ('+$('htf').value+')',!!(d>0?zL:zS),1,'على منطقة '+(d>0?'ديماند':'سبلاي')+' Fresh بالفريم الأعلى'],
@@ -398,10 +399,10 @@ function analyse(k,hk,opt){
   const L=mk(1),S=mk(-1),sc=l=>l.reduce((s,x)=>s+(x[1]?x[2]:0),0);
   const ls=sc(L),ss=sc(S);
   let dir=0,checks=ls>=ss?L:S,score=Math.max(ls,ss);
-  const gate=l=>l[0][1]&&l[1][1]&&l[2][1];
-  if(ls>=8&&gate(L))dir=1;else if(ss>=8&&gate(S))dir=-1;
-  const res={fv:FV,dir,score,checks,price,atr:a,rsi:R[i],htrend,e9,e21,V,k,atrPct:a/price*100,zones:Zs,st:ST};
-  res.why=dir?[]:[...(checks[0][1]?[]:['الفريم الأعلى مش بنفس الاتجاه']),...(checks[1][1]?[]:['السوبرترند مش بنفس الاتجاه']),...(checks[2][1]?[]:['ما في نمط واضح مع تأكيد (سبلاي/ديماند، دايفرجنس، ارتداد EMA، كسر بفوليوم)']),...(checks[0][1]&&checks[1][1]&&checks[2][1]?['التقييم أقل من 8']:[])];
+  const gate=(l,d)=>l[0][1]&&l[1][1]&&l[2][1]&&l[3][1]&&(d>0?R[i]<70:R[i]>30);
+  if(ls>=9&&gate(L,1))dir=1;else if(ss>=9&&gate(S,-1))dir=-1;
+  const res={fv:FV,dir,score,checks,price,atr:a,rsi:R[i],htrend,e9,e21,e200,V,k,atrPct:a/price*100,zones:Zs,st:ST};
+  res.why=dir?[]:[...(checks[0][1]?[]:['الفريم الأعلى مش بنفس الاتجاه']),...(checks[1][1]?[]:['السعر بالجهة الغلط من EMA 200']),...(checks[2][1]?[]:['السوبرترند مش بنفس الاتجاه']),...(checks[3][1]?[]:['ما في نمط واضح مع تأكيد (سبلاي/ديماند، دايفرجنس، ارتداد EMA، كسر بفوليوم)']),...(checks.slice(0,4).every(c=>c[1])?[R[i]>=70&&ls>=ss?'RSI فوق 70، لا تلحق الطلعة':R[i]<=30&&ss>ls?'RSI تحت 30، لا تلحق النزلة':'التقييم أقل من 9']:[])];
   const d=dir||(ls>=ss?1:-1);res.side=d;
   const st=d>0?stL:stS;res.setup=dir&&st?{key:st.key,en:st.en,ar:st.ar}:null;
   const recent=k.slice(i-5,i+1),zz=st&&st.key==='sd'?st.z:null;res.zone=zz;
@@ -417,7 +418,7 @@ function analyse(k,hk,opt){
   res.liq=price*(1-d/opt.lev*0.9);
   const pv=pivots(k.slice(0,i+1));
   res.fvB=FV.filter(g=>g.d>0&&g.top<=price).sort((x,y)=>y.top-x.top)[0];res.fvS=FV.filter(g=>g.d<0&&g.bot>=price).sort((x,y)=>x.bot-y.bot)[0];
-  const fvOk=checks[checks.length-1][1];res.grade=!dir?'':score>=11&&fvOk?'A+':score>=10?'A':'B';
+  const fvOk=checks[checks.length-1][1];res.grade=!dir?'':score>=12&&fvOk?'A+':score>=11?'A':'B';
   res.res=pv.hi.filter(x=>x>price).sort((x,y)=>x-y)[0];res.sup=pv.lo.filter(x=>x<price).sort((x,y)=>y-x)[0];
   return res;
 }
@@ -445,7 +446,7 @@ function draw(){
   (cur.zones||[]).forEach(z=>{if(z.top<lo||z.bot>hi)return;const t=y(Math.min(z.top,hi)),b=y(Math.max(z.bot,lo));g.fillStyle=z.d>0?'rgba(88,166,255,.09)':'rgba(245,185,66,.09)';g.fillRect(0,t,W-R,Math.max(1,b-t))});
   const Z=sdZone();if(Z&&Z.top>lo&&Z.bot<hi){const t=y(Math.min(Z.top,hi)),b=y(Math.max(Z.bot,lo));g.fillStyle=Z.d>0?'rgba(88,166,255,.18)':'rgba(245,185,66,.18)';g.fillRect(0,t,W-R,Math.max(2,b-t));g.strokeStyle=Z.d>0?'#58a6ff':'#f5b942';g.setLineDash([]);g.lineWidth=1.5;g.strokeRect(0.5,t,W-R-1,Math.max(2,b-t));g.fillStyle=g.strokeStyle;g.font='bold 11px system-ui';g.fillText(Z.d>0?'DEMAND':'SUPPLY',6,t+13);g.font='11px system-ui';g.lineWidth=1}
   {const S=cur.st;g.lineWidth=2;for(let j=1;j<N;j++){const a=st+j-1,b=st+j;if(b>=cur.k.length-1)break;if(isNaN(S.line[a])||isNaN(S.line[b])||S.dir[a]!==S.dir[b])continue;g.strokeStyle=S.dir[b]>0?'#2ecc71':'#ff5c5c';g.beginPath();g.moveTo((j-1)*cw+cw/2,y(S.line[a]));g.lineTo(j*cw+cw/2,y(S.line[b]));g.stroke()}g.lineWidth=1}
-  line(cur.e9,'#58a6ff');line(cur.e21,'#f0883e');line(cur.V,'#bc8cff',[4,4]);
+  line(cur.e200,'#e6edf3',[2,3]);line(cur.e9,'#58a6ff');line(cur.e21,'#f0883e');line(cur.V,'#bc8cff',[4,4]);
   const lvl=(v,col,t)=>{if(v<lo||v>hi)return;g.strokeStyle=col;g.setLineDash([6,4]);g.beginPath();g.moveTo(0,y(v));g.lineTo(W-R,y(v));g.stroke();g.setLineDash([]);g.fillStyle=col;g.fillRect(W-R,y(v)-9,R,18);g.fillStyle='#0d1117';g.font='bold 11px system-ui';g.fillText(t,W-R+4,y(v)+4);g.font='11px system-ui'};
   lvl(LV.e,'#e6edf3',OT?'My entry':'Entry');lvl(LV.sl,'#ff5c5c','Stop');lvl(LV.tp1,'#7ee2a8','TP 1');lvl(LV.tp2,'#2ecc71','TP 2');if(OT)lvl(cur.price,'#58a6ff','Now');
 }
@@ -472,7 +473,7 @@ function ticket(sym,r,o){
   <div class="status">${esc(sym)} · ${esc($('tf').value)} · ${esc(srcNote)}</div>
   ${sdo(r)}
   <p class="sig ${cls}">${title}${r.grade?`<span class="grade ${r.grade==='A+'?'ap':''}">${r.grade}</span>`:''}</p>
-  <div class="status adv">Setup score ${r.score}/${MAXS} ${r.dir?(r.grade==='A+'?'· A+ = 10+ points incl. FVG retest. Highest confluence, still not guaranteed.<span class="ar">A+ يعني أعلى توافق، بس مش مضمون</span>':'· Wait for A+ for highest confluence.<span class="ar">للثقة الأعلى استنى A+</span>'):'(needs: higher TF trend + Supertrend + a setup with confirmation + 8 points)'}</div>
+  <div class="status adv">Setup score ${r.score}/${MAXS} ${r.dir?(r.grade==='A+'?'· A+ = 10+ points incl. FVG retest. Highest confluence, still not guaranteed.<span class="ar">A+ يعني أعلى توافق، بس مش مضمون</span>':'· Wait for A+ for highest confluence.<span class="ar">للثقة الأعلى استنى A+</span>'):'(needs: higher TF trend + EMA 200 side + Supertrend + a setup with confirmation + RSI not stretched + 9 points)'}</div>
   <div class="meter adv"><i style="width:${pct}%;background:${r.score>=7?'var(--buy)':r.score>=6?'var(--gold)':'var(--mute)'}"></i></div>
   ${r.dir?'':`<div class="status adv">Levels below are for watching only, for a ${side} if conditions complete.</div>`}
   ${r.stk?`<div class="adv tbox ${r.stk.chase?'note':'ok'}" style="font-weight:400;font-size:14px">Confirmed on the candle that closed at ${esc(r.stk.at)}. Stays valid until price hits the stop, reaches TP 1 without you, or ${r.stk.left} more candle(s) pass. Conditions right now: ${r.stk.nowScore}/${MAXS}.${r.stk.chase?' Price already moved toward the target: do not chase, wait for a pullback near the entry.':''}<span class="ar" style="font-size:13px">الإشارة تأكدت على شمعة مسكّرة الساعة ${esc(r.stk.at)}، وبتضل صالحة لحد ما السعر يضرب الوقف أو يوصل الهدف 1 بدونك أو تمرق ${r.stk.left} شمعة.${r.stk.chase?' السعر طلع بعيد عن الدخول: لا تلحقه، استنى يرجع قريب من سعر الدخول.':''}</span></div>`:''}
@@ -879,7 +880,7 @@ async function scan(list,meta){
   const o=opts(),tf=$('tf').value,htf=$('htf').value,rows=[];
   $('scanst').textContent='Scanning…';
   let q=0;const work=async()=>{while(q<list.length){const s=list[q++];
-    try{const [k,hk]=await Promise.all([klines(s,tf,200),klines(s,htf,200)]);const r=analyse(k,hk,o);
+    try{const [k,hk]=await Promise.all([klines(s,tf,300),klines(s,htf,200)]);const r=analyse(k,hk,o);
       const v=k.slice(-13,-1).reduce((a,x)=>a+x.v,0),vb=k.slice(-133,-13).reduce((a,x)=>a+x.v,0)/10;r.spike=vb?v/vb:1;rows.push([s,r])}catch(e){rows.push([s,null])}
     $('scanst').textContent=`فحصت ${rows.length} من ${list.length}…`}};
   await Promise.all([work(),work(),work()]);
